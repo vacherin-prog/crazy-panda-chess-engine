@@ -7,6 +7,24 @@ const std::string DEFAULT_FEN =
 
 enum Color { WHITE = 1, BLACK = -1 };
 
+constexpr int KNIGHT_OFFSETS[8][2] = {{2, 1}, {2, -1}, {-2, 1}, {-2, -1},
+                                      {1, 2}, {1, -2}, {-1, 2}, {-1, -2}};
+
+constexpr int KINGOFFSETS[8][2] = {{-1, -1}, {0, -1}, {1, -1}, {-1, 0},
+                                   {1, 0},   {-1, 1}, {0, 1},  {1, 1}};
+
+constexpr int SLIDING_OFFSETS[8][2] = {{1, 0}, {0, 1},   {-1, 0}, {0, -1},
+                                       {1, 1}, {-1, -1}, {1, -1}, {-1, 1}};
+
+enum MoveFlag {
+  NORMAL = 0,
+  CAPTURE = 1,
+  KING_CASTLE = 2,
+  EN_PASSANT = 3,
+  PROMOTION = 4,
+  QUEEN_CASTLE = 5
+};
+
 enum Piece {
   EMPTY = 0,
   W_PAWN = 1,
@@ -33,3 +51,5 @@ enum Castling {
   BK_CASTLE = 0b0100,
   BQ_CASTLE = 0b1000
 };
+constexpr Piece WHITE_PROMOTIONS[4] = {W_QUEEN, W_ROOK, W_BISHOP, W_KNIGHT};
+constexpr Piece BLACK_PROMOTIONS[4] = {B_QUEEN, B_ROOK, B_BISHOP, B_KNIGHT};

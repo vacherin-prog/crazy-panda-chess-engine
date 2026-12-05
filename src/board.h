@@ -2,9 +2,29 @@
 #include "types.h"
 #include <string>
 
+struct Move {
+  Move() = default;
+  Move(int _from, int _to, Piece _promotion, MoveFlag _flag)
+      : from(_from), to(_to), promotion(_promotion), flag(_flag) {}
+  int from = 0;
+  int to = 0;
+  Piece promotion = EMPTY;
+  MoveFlag flag = NORMAL;
+};
+
+struct MoveList {
+  Move moves[256];
+  int count = 0;
+
+  void add(Move m) { moves[count++] = m; }
+
+  Move *begin() { return moves; }
+  Move *end() { return moves + count; }
+};
+
 struct Board {
-  int squares[64] = {EMPTY};
-  int side_to_move = WHITE;
+  Piece squares[64] = {EMPTY};
+  Color side_to_move = WHITE;
   int castle_rights = ALL_CASTLE;
   int en_passant_square = -1;
   int half_move_clock = 0;
@@ -12,6 +32,12 @@ struct Board {
 
   void print() const;
   void load_fen(const std::string &fen);
+  MoveList generate_moves();
+
+  static bool is_white_piece(Piece piece) { return piece > 0; }
+  static bool is_enemy(Piece piece, Color side) {
+    return piece != EMPTY && (piece >= 0) != (side >= 0);
+  }
 
   static Piece char_to_piece(char c) {
     switch (c) {

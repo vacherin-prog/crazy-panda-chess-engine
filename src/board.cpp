@@ -3,10 +3,79 @@
 #include <cctype>
 #include <iostream>
 #include <iterator>
-#include <ostream>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+
+MoveList Board::generate_moves() {
+  MoveList list;
+
+  for (size_t sq = 0; sq < 64; sq++) {
+    Piece piece = squares[sq];
+    bool white_to_move = side_to_move == WHITE;
+    if (piece == EMPTY || is_white_piece(piece) != white_to_move) {
+      continue;
+    }
+    int rank = get_rank(sq);
+    int file = get_file(sq);
+    if (piece == W_PAWN || piece == B_PAWN) {
+      int direction = (white_to_move) ? -1 : 1;
+      int start_rank = (white_to_move) ? 6 : 1;
+
+      int r1 = rank + 1 * direction;
+      int target_sq = get_index(r1, file);
+
+      if (0 <= r1 && r1 < 8) {
+        if (squares[target_sq] == EMPTY) {
+          if (r1 == 0 || r1 == 7) {
+            if (white_to_move) {
+              for (Piece p : WHITE_PROMOTIONS) {
+                list.add(Move(sq, target_sq, p, PROMOTION));
+              }
+
+            } else {
+              for (Piece p : BLACK_PROMOTIONS) {
+                list.add(Move(sq, target_sq, p, PROMOTION));
+              }
+            }
+          } else {
+            list.add(Move(sq, target_sq, EMPTY, NORMAL));
+          }
+        }
+
+        int r2 = rank + 2 * direction;
+        int target_sq2 = get_index(r2, file);
+        if (rank == start_rank && squares[target_sq2] == EMPTY) {
+          list.add(Move(sq, target_sq2, EMPTY, NORMAL));
+        }
+      }
+      for (int df : {1, -1}) {
+        int f1 = file + df;
+        if (f1 >= 0 && f1 < 8) {
+          target_sq = get_index(r1, f1);
+
+          if (is_enemy(squares[target_sq], side_to_move)) {
+            if (r1 == 0 || r1 == 7) {
+              if (white_to_move) {
+                for (Piece p : WHITE_PROMOTIONS) {
+                  list.add(Move(sq, target_sq, p, PROMOTION));
+                }
+
+              } else {
+                for (Piece p : BLACK_PROMOTIONS) {
+                  list.add(Move(sq, target_sq, p, PROMOTION));
+                }
+              }
+            } else {
+              list.add(Move(sq, target_sq, EMPTY, CAPTURE));
+            }
+          }
+        }
+      }
+    }
+  }
+  return list;
+}
 
 void Board::load_fen(const std::string &fen) {
 
