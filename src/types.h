@@ -22,7 +22,8 @@ enum MoveFlag {
   KING_CASTLE = 2,
   EN_PASSANT = 3,
   PROMOTION = 4,
-  QUEEN_CASTLE = 5
+  QUEEN_CASTLE = 5,
+  DOUBLE_PUSH = 6
 };
 
 enum Piece {

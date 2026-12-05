@@ -46,7 +46,7 @@ MoveList Board::generate_moves() {
         int r2 = rank + 2 * direction;
         int target_sq2 = get_index(r2, file);
         if (rank == start_rank && squares[target_sq2] == EMPTY) {
-          list.add(Move(sq, target_sq2, EMPTY, NORMAL));
+          list.add(Move(sq, target_sq2, EMPTY, DOUBLE_PUSH));
         }
       }
       for (int df : {1, -1}) {
