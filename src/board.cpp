@@ -71,6 +71,34 @@ MoveList Board::generate_moves() {
         }
       }
       if (piece_type == QUEEN || piece_type == ROOK || piece_type == BISHOP) {
+
+        int start_index = (piece_type == BISHOP) ? 4 : 0;
+        int end_index = (piece_type == ROOK) ? 3 : 7;
+
+        for (int index = start_index; index <= end_index; index++) {
+
+          int move_rank = rank;
+          int move_file = file;
+
+          while (0 < move_rank && move_rank < 7 && 0 < file && file < 7) {
+
+            move_file += SLIDING_OFFSETS[index][0];
+            move_rank += SLIDING_OFFSETS[index][1];
+
+            int target_sq = get_index(move_rank, move_file);
+            if (squares[target_sq] == EMPTY) {
+
+              list.add(Move(sq, target_sq, EMPTY, NORMAL));
+              continue;
+            }
+            if (is_enemy(squares[target_sq], side_to_move)) {
+
+              list.add(Move(sq, target_sq, EMPTY, CAPTURE));
+              break;
+            }
+            break;
+          }
+        }
       }
     }
   }
