@@ -63,3 +63,18 @@ enum Castling {
   BQ_CASTLE = 0b1000
 };
 constexpr PieceType PROMOTIONS[4] = {QUEEN, ROOK, BISHOP, KNIGHT};
+
+constexpr int operator*(Color c, Piece p) noexcept {
+  return static_cast<int>(c) * static_cast<int>(p);
+};
+constexpr int operator*(Piece p, Color c) noexcept {
+  return static_cast<int>(p) * static_cast<int>(c);
+};
+
+constexpr int operator*(PieceType p, Color c) noexcept {
+  return static_cast<int>(p) * static_cast<int>(c);
+};
+
+constexpr int operator*(Color c, PieceType p) noexcept {
+  return static_cast<int>(c) * static_cast<int>(p);
+};

@@ -122,7 +122,7 @@ struct Board {
       return -1;
     }
   }
-
+  bool is_square_attacked(int sq, Color of_color);
   static int get_index(int rank, int file) { return rank * 8 + file; };
   static int get_rank(int index) { return index / 8; };
   static int get_file(int index) { return index % 8; };

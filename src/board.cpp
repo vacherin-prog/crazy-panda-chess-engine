@@ -8,6 +8,65 @@
 #include <stdexcept>
 #include <string>
 
+bool Board::is_square_attacked(int sq, Color of_color) {
+  int rank = get_rank(sq);
+  int file = get_file(sq);
+  // Pawns
+
+  int rd = (of_color == WHITE) ? -1 : 1;
+  for (int df : {-1, 1}) {
+
+    int attacker_sq = get_index(rank + rd, file + df);
+    Piece piece = squares[attacker_sq];
+    PieceType piece_type = static_cast<PieceType>(std::abs(piece));
+
+    if (piece_type == PAWN && is_enemy(piece, of_color))
+      return true;
+  }
+
+  // Knights and KINGS
+  for (int index = 0; index < 8; index++) {
+
+    int attacker_sq = get_index(rank + KNIGHT_OFFSETS[index][1],
+                                file + KNIGHT_OFFSETS[index][0]);
+    Piece piece = squares[attacker_sq];
+    PieceType piece_type = static_cast<PieceType>(std::abs(piece));
+
+    if (piece_type == KNIGHT && is_enemy(piece, of_color))
+      return true;
+
+    attacker_sq =
+        get_index(rank + KINGOFFSETS[index][1], file + KINGOFFSETS[index][0]);
+
+    piece = squares[attacker_sq];
+    piece_type = static_cast<PieceType>(std::abs(piece));
+
+    if (piece_type == KING && is_enemy(piece, of_color))
+      return true;
+  }
+  // Sliders
+  for (int index = 0; index < 8; index++) {
+    PieceType to_check_for = (index < 4) ? ROOK : BISHOP;
+    int move_rank = rank;
+    int move_file = file;
+    move_file += SLIDING_OFFSETS[index][0];
+    move_rank += SLIDING_OFFSETS[index][1];
+    while (0 <= move_rank && move_rank < 8 && 0 <= move_file && move_file < 8) {
+
+      int target_square = get_index(move_rank, move_file);
+      Piece piece = squares[target_square];
+      PieceType piece_type = static_cast<PieceType>(std::abs(piece));
+      if ((piece_type == QUEEN || piece_type == to_check_for) &&
+          is_enemy(piece, of_color)) {
+        return true;
+      }
+      move_file += SLIDING_OFFSETS[index][0];
+      move_rank += SLIDING_OFFSETS[index][1];
+    }
+  }
+  return false;
+}
+
 MoveList Board::generate_moves() {
   MoveList list;
 
