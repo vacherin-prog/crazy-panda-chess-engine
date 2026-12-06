@@ -63,9 +63,9 @@ MoveList Board::generate_moves() {
                                 static_cast<Piece>(p * side_to_move),
                                 PROMOTION));
                 }
+              } else {
+                list.add(Move(sq, target_sq, EMPTY, CAPTURE));
               }
-            } else {
-              list.add(Move(sq, target_sq, EMPTY, CAPTURE));
             }
           }
         }
@@ -79,24 +79,26 @@ MoveList Board::generate_moves() {
 
           int move_rank = rank;
           int move_file = file;
-
-          while (0 < move_rank && move_rank < 7 && 0 < file && file < 7) {
-
-            move_file += SLIDING_OFFSETS[index][0];
-            move_rank += SLIDING_OFFSETS[index][1];
+          move_file += SLIDING_OFFSETS[index][0];
+          move_rank += SLIDING_OFFSETS[index][1];
+          while (0 <= move_rank && move_rank < 8 && 0 <= move_file &&
+                 move_file < 8) {
 
             int target_sq = get_index(move_rank, move_file);
             if (squares[target_sq] == EMPTY) {
 
               list.add(Move(sq, target_sq, EMPTY, NORMAL));
               continue;
-            }
-            if (is_enemy(squares[target_sq], side_to_move)) {
+            } else {
+              if (is_enemy(squares[target_sq], side_to_move)) {
 
-              list.add(Move(sq, target_sq, EMPTY, CAPTURE));
+                list.add(Move(sq, target_sq, EMPTY, CAPTURE));
+                break;
+              }
               break;
             }
-            break;
+            move_file += SLIDING_OFFSETS[index][0];
+            move_rank += SLIDING_OFFSETS[index][1];
           }
         }
       }
