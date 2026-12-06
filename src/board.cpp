@@ -102,6 +102,28 @@ MoveList Board::generate_moves() {
           }
         }
       }
+      if (piece_type == KNIGHT || piece_type == KING) {
+        const int (&offsets)[8][2] =
+            (piece_type == KNIGHT) ? KNIGHT_OFFSETS : KINGOFFSETS;
+
+        for (int index = 0; index < 8; index++) {
+          int f1 = file + offsets[index][0];
+          int r1 = rank + offsets[index][1];
+
+          if (!(0 <= f1 && f1 < 8 && 0 <= f1 && f1 < 8))
+            continue;
+
+          int target_sq = get_index(r1, f1);
+
+          if (squares[target_sq] == EMPTY) {
+            list.add(Move(sq, target_sq, EMPTY, NORMAL));
+            continue;
+          } else if (!is_enemy(squares[target_sq], side_to_move))
+            continue;
+
+          list.add(Move(sq, target_sq, EMPTY, CAPTURE));
+        }
+      }
     }
   }
 
