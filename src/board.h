@@ -121,7 +121,7 @@ struct Board {
     case 'h':
       return 7;
     default:
-      return 0;
+      return -1;
     }
   }
 

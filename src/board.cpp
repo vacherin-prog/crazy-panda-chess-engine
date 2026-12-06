@@ -68,6 +68,8 @@ MoveList Board::generate_moves() {
             } else {
               list.add(Move(sq, target_sq, EMPTY, CAPTURE));
             }
+          } else if (target_sq == en_passant_square) {
+            list.add(Move(sq, target_sq, EMPTY, EN_PASSANT));
           }
         }
       }
