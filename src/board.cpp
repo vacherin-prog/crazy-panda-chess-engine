@@ -1,5 +1,6 @@
 #include "board.h"
 #include "types.h"
+#include <algorithm>
 #include <cctype>
 #include <cstdlib>
 #include <iostream>
@@ -7,6 +8,83 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+
+bool Board::make_move(Move move) {
+  history[ply].castle_rights = castle_rights;
+  history[ply].en_passant_square = en_passant_square;
+  history[ply].half_move_clock = half_move_clock;
+  history[ply].captured_piece = captured_piece;
+  ply++;
+
+  Color current = side_to_move;
+  Piece piece = squares[move.from];
+  captured_piece = squares[move.to];
+  squares[move.to] = piece;
+  squares[move.from] = EMPTY;
+  const int behind_pawn_dir = (current == WHITE) ? 1 : -1;
+
+  switch (move.flag) {
+  case PROMOTION:
+    squares[move.to] = move.promotion;
+    break;
+  case EN_PASSANT:
+    captured_piece = squares[move.to + behind_pawn_dir * 8];
+    squares[move.to + behind_pawn_dir * 8] = EMPTY;
+    break;
+  case DOUBLE_PUSH:
+    en_passant_square = move.to + behind_pawn_dir * 8;
+    break;
+  default:;
+  }
+  if (piece == W_KING) {
+    king_sq[0] = move.to;
+  } else if (piece == B_KING) {
+    king_sq[1] = move.to;
+  }
+  side_to_move = (current == WHITE) ? BLACK : WHITE;
+  if (en_passant_square != -1) {
+    en_passant_square = -1;
+  }
+  int king_index = (current == WHITE) ? 0 : 1;
+  if (is_square_attacked(king_sq[king_index], current)) {
+    unmake_move(move);
+    return false;
+  }
+  return true;
+}
+
+void Board::unmake_move(Move move) {
+  Piece piece = squares[move.to];
+  squares[move.to] = EMPTY;
+  squares[move.from] = piece;
+  const int behind_pawn_dir = (side_to_move == BLACK) ? 1 : -1;
+
+  switch (move.flag) {
+  case NORMAL:
+  case CAPTURE:
+    squares[move.to] = captured_piece;
+    break;
+  case EN_PASSANT:
+    squares[move.to + behind_pawn_dir * 8] = captured_piece;
+    break;
+  case PROMOTION:
+    squares[move.from] = (side_to_move == BLACK) ? W_PAWN : B_PAWN;
+    squares[move.to] = captured_piece;
+    break;
+  default:;
+  }
+  if (piece == W_KING) {
+    king_sq[0] = move.from;
+  } else if (piece == B_KING) {
+    king_sq[1] = move.from;
+  }
+  ply--;
+  side_to_move = (side_to_move == WHITE) ? BLACK : WHITE;
+  castle_rights = history[ply].castle_rights;
+  en_passant_square = history[ply].en_passant_square;
+  half_move_clock = history[ply].half_move_clock;
+  captured_piece = history[ply].captured_piece;
+}
 
 bool Board::is_square_attacked(int sq, Color of_color) {
   int rank = get_rank(sq);
@@ -56,9 +134,12 @@ bool Board::is_square_attacked(int sq, Color of_color) {
       int target_square = get_index(move_rank, move_file);
       Piece piece = squares[target_square];
       PieceType piece_type = static_cast<PieceType>(std::abs(piece));
-      if ((piece_type == QUEEN || piece_type == to_check_for) &&
-          is_enemy(piece, of_color)) {
-        return true;
+      if (piece != EMPTY) {
+        if ((piece_type == QUEEN || piece_type == to_check_for) &&
+            is_enemy(piece, of_color)) {
+          return true;
+        }
+        break;
       }
       move_file += SLIDING_OFFSETS[index][0];
       move_rank += SLIDING_OFFSETS[index][1];
@@ -129,59 +210,57 @@ MoveList Board::generate_moves() {
           }
         }
       }
-      if (piece_type == QUEEN || piece_type == ROOK || piece_type == BISHOP) {
+    }
+    if (piece_type == QUEEN || piece_type == ROOK || piece_type == BISHOP) {
 
-        int start_index = (piece_type == BISHOP) ? 4 : 0;
-        int end_index = (piece_type == ROOK) ? 3 : 7;
+      int start_index = (piece_type == BISHOP) ? 4 : 0;
+      int end_index = (piece_type == ROOK) ? 3 : 7;
 
-        for (int index = start_index; index <= end_index; index++) {
+      for (int index = start_index; index <= end_index; index++) {
 
-          int move_rank = rank;
-          int move_file = file;
+        int move_rank = rank;
+        int move_file = file;
+        move_file += SLIDING_OFFSETS[index][0];
+        move_rank += SLIDING_OFFSETS[index][1];
+        while (0 <= move_rank && move_rank < 8 && 0 <= move_file &&
+               move_file < 8) {
+
+          int target_sq = get_index(move_rank, move_file);
+          if (squares[target_sq] == EMPTY) {
+
+            list.add(Move(sq, target_sq, EMPTY, NORMAL));
+          } else {
+            if (is_enemy(squares[target_sq], side_to_move)) {
+
+              list.add(Move(sq, target_sq, EMPTY, CAPTURE));
+            }
+            break;
+          }
           move_file += SLIDING_OFFSETS[index][0];
           move_rank += SLIDING_OFFSETS[index][1];
-          while (0 <= move_rank && move_rank < 8 && 0 <= move_file &&
-                 move_file < 8) {
-
-            int target_sq = get_index(move_rank, move_file);
-            if (squares[target_sq] == EMPTY) {
-
-              list.add(Move(sq, target_sq, EMPTY, NORMAL));
-              continue;
-            } else {
-              if (is_enemy(squares[target_sq], side_to_move)) {
-
-                list.add(Move(sq, target_sq, EMPTY, CAPTURE));
-                break;
-              }
-              break;
-            }
-            move_file += SLIDING_OFFSETS[index][0];
-            move_rank += SLIDING_OFFSETS[index][1];
-          }
         }
       }
-      if (piece_type == KNIGHT || piece_type == KING) {
-        const int (&offsets)[8][2] =
-            (piece_type == KNIGHT) ? KNIGHT_OFFSETS : KINGOFFSETS;
+    }
+    if (piece_type == KNIGHT || piece_type == KING) {
+      const int (&offsets)[8][2] =
+          (piece_type == KNIGHT) ? KNIGHT_OFFSETS : KINGOFFSETS;
 
-        for (int index = 0; index < 8; index++) {
-          int f1 = file + offsets[index][0];
-          int r1 = rank + offsets[index][1];
+      for (int index = 0; index < 8; index++) {
+        int f1 = file + offsets[index][0];
+        int r1 = rank + offsets[index][1];
 
-          if (!(0 <= f1 && f1 < 8 && 0 <= f1 && f1 < 8))
-            continue;
+        if (!(0 <= f1 && f1 < 8 && 0 <= r1 && r1 < 8))
+          continue;
 
-          int target_sq = get_index(r1, f1);
+        int target_sq = get_index(r1, f1);
 
-          if (squares[target_sq] == EMPTY) {
-            list.add(Move(sq, target_sq, EMPTY, NORMAL));
-            continue;
-          } else if (!is_enemy(squares[target_sq], side_to_move))
-            continue;
+        if (squares[target_sq] == EMPTY) {
+          list.add(Move(sq, target_sq, EMPTY, NORMAL));
+          continue;
+        } else if (!is_enemy(squares[target_sq], side_to_move))
+          continue;
 
-          list.add(Move(sq, target_sq, EMPTY, CAPTURE));
-        }
+        list.add(Move(sq, target_sq, EMPTY, CAPTURE));
       }
     }
   }
@@ -269,6 +348,8 @@ void Board::load_fen(const std::string &fen) {
   }
   half_move_clock = half_move;
   full_move_number = full_move;
+  king_sq[0] = get_index(7, 4);
+  king_sq[1] = get_index(1, 4);
 }
 void Board::print() const {
   for (int i = 0; i < 8; i++) {

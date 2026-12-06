@@ -23,18 +23,29 @@ struct MoveList {
   Move *end() { return moves + count; }
 };
 
+struct StateInfo {
+  int castle_rights = ALL_CASTLE;
+  int en_passant_square = -1;
+  int half_move_clock = 0;
+  Piece captured_piece = EMPTY;
+};
+
 struct Board {
   Piece squares[64] = {EMPTY};
   Color side_to_move = WHITE;
+  StateInfo history[1024];
+  int king_sq[2];
+  Piece captured_piece = EMPTY;
   int castle_rights = ALL_CASTLE;
   int en_passant_square = -1;
   int half_move_clock = 0;
   int full_move_number = 0;
-
+  int ply = 0;
   void print() const;
   void load_fen(const std::string &fen);
   MoveList generate_moves();
-
+  bool make_move(Move move);
+  void unmake_move(Move move);
   static bool is_white_piece(Piece piece) { return piece > 0; }
   static bool is_enemy(Piece piece, Color side) { return piece * side < 0; }
 
