@@ -42,6 +42,16 @@ enum Piece {
   B_KING = -6
 };
 
+enum PieceType {
+  NO_PIECE = 0,
+  PAWN = 1,
+  KNIGHT = 2,
+  BISHOP = 3,
+  ROOK = 4,
+  QUEEN = 5,
+  KING = 6
+};
+
 enum Castling {
   NO_CASTLE = 0b0000,
   ALL_CASTLE = 0b1111,
@@ -52,5 +62,4 @@ enum Castling {
   BK_CASTLE = 0b0100,
   BQ_CASTLE = 0b1000
 };
-constexpr Piece WHITE_PROMOTIONS[4] = {W_QUEEN, W_ROOK, W_BISHOP, W_KNIGHT};
-constexpr Piece BLACK_PROMOTIONS[4] = {B_QUEEN, B_ROOK, B_BISHOP, B_KNIGHT};
+constexpr PieceType PROMOTIONS[4] = {QUEEN, ROOK, BISHOP, KNIGHT};

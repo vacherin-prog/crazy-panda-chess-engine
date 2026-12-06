@@ -36,9 +36,7 @@ struct Board {
   MoveList generate_moves();
 
   static bool is_white_piece(Piece piece) { return piece > 0; }
-  static bool is_enemy(Piece piece, Color side) {
-    return piece != EMPTY && (piece >= 0) != (side >= 0);
-  }
+  static bool is_enemy(Piece piece, Color side) { return piece * side < 0; }
 
   static Piece char_to_piece(char c) {
     switch (c) {

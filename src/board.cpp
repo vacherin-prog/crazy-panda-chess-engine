@@ -1,6 +1,7 @@
 #include "board.h"
 #include "types.h"
 #include <cctype>
+#include <cstdlib>
 #include <iostream>
 #include <iterator>
 #include <sstream>
@@ -13,12 +14,13 @@ MoveList Board::generate_moves() {
   for (size_t sq = 0; sq < 64; sq++) {
     Piece piece = squares[sq];
     bool white_to_move = side_to_move == WHITE;
-    if (piece == EMPTY || is_white_piece(piece) != white_to_move) {
+    if (piece == EMPTY || is_enemy(piece, side_to_move)) {
       continue;
     }
+    PieceType piece_type = static_cast<PieceType>(std::abs(piece));
     int rank = get_rank(sq);
     int file = get_file(sq);
-    if (piece == W_PAWN || piece == B_PAWN) {
+    if (piece_type == PAWN) {
       int direction = (white_to_move) ? -1 : 1;
       int start_rank = (white_to_move) ? 6 : 1;
 
@@ -28,53 +30,51 @@ MoveList Board::generate_moves() {
       if (0 <= r1 && r1 < 8) {
         if (squares[target_sq] == EMPTY) {
           if (r1 == 0 || r1 == 7) {
-            if (white_to_move) {
-              for (Piece p : WHITE_PROMOTIONS) {
-                list.add(Move(sq, target_sq, p, PROMOTION));
-              }
-
-            } else {
-              for (Piece p : BLACK_PROMOTIONS) {
-                list.add(Move(sq, target_sq, p, PROMOTION));
-              }
+            for (PieceType p : PROMOTIONS) {
+              list.add(Move(sq, target_sq, static_cast<Piece>(p * side_to_move),
+                            PROMOTION));
             }
+
           } else {
             list.add(Move(sq, target_sq, EMPTY, NORMAL));
           }
-          int r2 = rank + 2 * direction;
-          int target_sq2 = get_index(r2, file);
-          if (rank == start_rank && squares[target_sq2] == EMPTY) {
-            list.add(Move(sq, target_sq2, EMPTY, DOUBLE_PUSH));
+          if (rank == start_rank) {
+            int r2 = rank + 2 * direction;
+            int target_sq2 = get_index(r2, file);
+            if (squares[target_sq2] == EMPTY) {
+              list.add(Move(sq, target_sq2, EMPTY, DOUBLE_PUSH));
+            }
           }
         }
-      }
-      for (int df : {1, -1}) {
-        int f1 = file + df;
-        if (f1 >= 0 && f1 < 8) {
-          target_sq = get_index(r1, f1);
 
-          if (is_enemy(squares[target_sq], side_to_move)) {
-            if (r1 == 0 || r1 == 7) {
-              if (white_to_move) {
-                for (Piece p : WHITE_PROMOTIONS) {
-                  list.add(Move(sq, target_sq, p, PROMOTION));
-                }
+        for (int df : {1, -1}) {
+          int f1 = file + df;
+          if (f1 >= 0 && f1 < 8) {
+            target_sq = get_index(r1, f1);
+            if (target_sq == en_passant_square) {
+              list.add(Move(sq, target_sq, EMPTY, EN_PASSANT));
+              continue;
+            }
 
-              } else {
-                for (Piece p : BLACK_PROMOTIONS) {
-                  list.add(Move(sq, target_sq, p, PROMOTION));
+            if (is_enemy(squares[target_sq], side_to_move)) {
+              if (r1 == 0 || r1 == 7) {
+                for (PieceType p : PROMOTIONS) {
+                  list.add(Move(sq, target_sq,
+                                static_cast<Piece>(p * side_to_move),
+                                PROMOTION));
                 }
               }
             } else {
               list.add(Move(sq, target_sq, EMPTY, CAPTURE));
             }
-          } else if (target_sq == en_passant_square) {
-            list.add(Move(sq, target_sq, EMPTY, EN_PASSANT));
           }
         }
       }
+      if (piece_type == QUEEN || piece_type == ROOK || piece_type == BISHOP) {
+      }
     }
   }
+
   return list;
 }
 
