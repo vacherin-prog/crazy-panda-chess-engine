@@ -6,6 +6,7 @@ struct Move {
   Move() = default;
   Move(int _from, int _to, Piece _promotion, MoveFlag _flag)
       : from(_from), to(_to), promotion(_promotion), flag(_flag) {}
+
   int from = 0;
   int to = 0;
   Piece promotion = EMPTY;
