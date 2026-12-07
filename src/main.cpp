@@ -4,10 +4,20 @@
 #include <exception>
 #include <iostream>
 
-uint64_t Perft(int depth /* assuming >= 1 */, Board board) {
-  if (depth == 0)
-    return 1;
+uint64_t Perft(int depth /* assuming >= 1 */, Board &board) {
+
   MoveList list = board.generate_moves();
+
+  if (depth == 1) {
+    uint64_t nodes = 0;
+    for (Move move : list) {
+      if (board.make_move(move)) {
+        nodes++;
+        board.unmake_move(move);
+      }
+    }
+    return nodes;
+  }
   uint64_t nodes = 0;
 
   for (Move move : list) {
@@ -33,4 +43,6 @@ int main() {
   std::cout << "Nodes counted for depth 2 " << Perft(2, game_board) << "\n";
   std::cout << "Nodes counted for depth 3 " << Perft(3, game_board) << "\n";
   std::cout << "Nodes counted for depth 4 " << Perft(4, game_board) << "\n";
+  std::cout << "Nodes counted for depth 5 " << Perft(5, game_board) << "\n";
+  std::cout << "Nodes counted for depth 6 " << Perft(6, game_board) << "\n";
 }

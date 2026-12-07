@@ -7,10 +7,10 @@ struct Move {
   Move(int _from, int _to, Piece _promotion, MoveFlag _flag)
       : from(_from), to(_to), promotion(_promotion), flag(_flag) {}
 
-  int from = 0;
-  int to = 0;
-  Piece promotion = EMPTY;
-  MoveFlag flag = NORMAL;
+  int from;
+  int to;
+  Piece promotion;
+  MoveFlag flag;
 };
 
 struct MoveList {
@@ -135,6 +135,6 @@ struct Board {
   }
   bool is_square_attacked(int sq, Color of_color);
   static int get_index(int rank, int file) { return rank * 8 + file; };
-  static int get_rank(int index) { return index / 8; };
-  static int get_file(int index) { return index % 8; };
+  static int get_rank(int index) { return index >> 3; };
+  static int get_file(int index) { return index & 7; };
 };

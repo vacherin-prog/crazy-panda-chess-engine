@@ -15,7 +15,7 @@ bool Board::make_move(Move move) {
   history[ply].half_move_clock = half_move_clock;
   history[ply].captured_piece = captured_piece;
   ply++;
-
+  en_passant_square = -1;
   Color current = side_to_move;
   Piece piece = squares[move.from];
   captured_piece = squares[move.to];
@@ -42,9 +42,7 @@ bool Board::make_move(Move move) {
     king_sq[1] = move.to;
   }
   side_to_move = (current == WHITE) ? BLACK : WHITE;
-  if (en_passant_square != -1) {
-    en_passant_square = -1;
-  }
+
   int king_index = (current == WHITE) ? 0 : 1;
   if (is_square_attacked(king_sq[king_index], current)) {
     unmake_move(move);
@@ -93,34 +91,42 @@ bool Board::is_square_attacked(int sq, Color of_color) {
 
   int rd = (of_color == WHITE) ? -1 : 1;
   for (int df : {-1, 1}) {
+    int r1 = rank + rd;
+    int f1 = file + df;
+    if (0 <= r1 && r1 < 8 && 0 <= f1 && f1 < 8) {
+      int attacker_sq = get_index(r1, f1);
+      Piece piece = squares[attacker_sq];
+      PieceType piece_type = static_cast<PieceType>(std::abs(piece));
 
-    int attacker_sq = get_index(rank + rd, file + df);
-    Piece piece = squares[attacker_sq];
-    PieceType piece_type = static_cast<PieceType>(std::abs(piece));
-
-    if (piece_type == PAWN && is_enemy(piece, of_color))
-      return true;
+      if (piece_type == PAWN && is_enemy(piece, of_color))
+        return true;
+    }
   }
 
   // Knights and KINGS
   for (int index = 0; index < 8; index++) {
+    int r1 = rank + KNIGHT_OFFSETS[index][1];
+    int f1 = file + KNIGHT_OFFSETS[index][0];
+    if (0 <= r1 && r1 < 8 && 0 <= f1 && f1 < 8) {
+      int attacker_sq = get_index(r1, f1);
+      Piece piece = squares[attacker_sq];
+      PieceType piece_type = static_cast<PieceType>(std::abs(piece));
 
-    int attacker_sq = get_index(rank + KNIGHT_OFFSETS[index][1],
-                                file + KNIGHT_OFFSETS[index][0]);
-    Piece piece = squares[attacker_sq];
-    PieceType piece_type = static_cast<PieceType>(std::abs(piece));
+      if (piece_type == KNIGHT && is_enemy(piece, of_color))
+        return true;
+    }
+    int r2 = rank + KINGOFFSETS[index][1];
+    int f2 = file + KINGOFFSETS[index][0];
 
-    if (piece_type == KNIGHT && is_enemy(piece, of_color))
-      return true;
+    if (0 <= r2 && r2 < 8 && 0 <= f2 && f2 < 8) {
+      int attacker_sq = get_index(r2, f2);
 
-    attacker_sq =
-        get_index(rank + KINGOFFSETS[index][1], file + KINGOFFSETS[index][0]);
+      Piece piece = squares[attacker_sq];
+      PieceType piece_type = static_cast<PieceType>(std::abs(piece));
 
-    piece = squares[attacker_sq];
-    piece_type = static_cast<PieceType>(std::abs(piece));
-
-    if (piece_type == KING && is_enemy(piece, of_color))
-      return true;
+      if (piece_type == KING && is_enemy(piece, of_color))
+        return true;
+    }
   }
   // Sliders
   for (int index = 0; index < 8; index++) {
