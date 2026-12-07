@@ -23,13 +23,14 @@ bool Board::make_move(Move move) {
   captured_piece = squares[move.to];
   squares[move.to] = piece;
   squares[move.from] = EMPTY;
-  switch (piece) {
-  case B_ROOK:
-    castle_rights &= (move.from == 0) ? ~BQ_CASTLE : ~BK_CASTLE;
-  case W_ROOK:
-    castle_rights &= (move.from == 56) ? ~WQ_CASTLE : WK_CASTLE;
-  default:;
-  }
+  if (move.from == 0 || move.to == 0)
+    castle_rights &= ~BQ_CASTLE;
+  if (move.from == 7 || move.to == 7)
+    castle_rights &= ~BK_CASTLE;
+  if (move.from == 56 || move.to == 56)
+    castle_rights &= ~WQ_CASTLE;
+  if (move.from == 63 || move.to == 63)
+    castle_rights &= ~WK_CASTLE;
   const int behind_pawn_dir = (current == WHITE) ? 1 : -1;
   int original_rook_square;
   switch (move.flag) {
@@ -47,10 +48,12 @@ bool Board::make_move(Move move) {
     original_rook_square = (current == WHITE) ? 63 : 7;
     squares[move.to - 1] = squares[original_rook_square];
     squares[original_rook_square] = EMPTY;
+    break;
   case QUEEN_CASTLE:
     original_rook_square = (current == WHITE) ? 56 : 0;
     squares[move.to + 1] = squares[original_rook_square];
     squares[original_rook_square] = EMPTY;
+    break;
 
   default:;
   }
@@ -94,10 +97,12 @@ void Board::unmake_move(Move move) {
     original_rook_square = (side_to_move == BLACK) ? 63 : 7;
     squares[original_rook_square] = squares[move.to - 1];
     squares[move.to - 1] = EMPTY;
+    break;
   case QUEEN_CASTLE:
     original_rook_square = (side_to_move == BLACK) ? 56 : 0;
     squares[original_rook_square] = squares[move.to + 1];
     squares[move.to + 1] = EMPTY;
+    break;
 
   default:;
   }
@@ -302,6 +307,10 @@ MoveList Board::generate_moves() {
       }
     }
     if (piece_type == KING) {
+      int side_castle_mask =
+          (side_to_move == WHITE) ? WHITE_CASTLE : BLACK_CASTLE;
+      if ((castle_rights & side_castle_mask) == 0)
+        continue;
       if (is_square_attacked(sq, side_to_move))
         continue;
       int qc_dir = -1;
@@ -357,7 +366,8 @@ MoveList Board::generate_moves() {
         }
 
         if (valid_castle) {
-          list.add(Move(sq, file + 2 * qc_dir, EMPTY, QUEEN_CASTLE));
+          list.add(Move(sq, get_index(rank, file + 2 * qc_dir), EMPTY,
+                        QUEEN_CASTLE));
         }
       }
     }
