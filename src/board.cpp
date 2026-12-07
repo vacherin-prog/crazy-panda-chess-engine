@@ -15,14 +15,23 @@ bool Board::make_move(Move move) {
   history[ply].half_move_clock = half_move_clock;
   history[ply].captured_piece = captured_piece;
   ply++;
+
   en_passant_square = -1;
   Color current = side_to_move;
   Piece piece = squares[move.from];
+
   captured_piece = squares[move.to];
   squares[move.to] = piece;
   squares[move.from] = EMPTY;
+  switch (piece) {
+  case B_ROOK:
+    castle_rights &= (move.from == 0) ? ~BQ_CASTLE : ~BK_CASTLE;
+  case W_ROOK:
+    castle_rights &= (move.from == 56) ? ~WQ_CASTLE : WK_CASTLE;
+  default:;
+  }
   const int behind_pawn_dir = (current == WHITE) ? 1 : -1;
-
+  int original_rook_square;
   switch (move.flag) {
   case PROMOTION:
     squares[move.to] = move.promotion;
@@ -34,11 +43,22 @@ bool Board::make_move(Move move) {
   case DOUBLE_PUSH:
     en_passant_square = move.to + behind_pawn_dir * 8;
     break;
+  case KING_CASTLE:
+    original_rook_square = (current == WHITE) ? 63 : 7;
+    squares[move.to - 1] = squares[original_rook_square];
+    squares[original_rook_square] = EMPTY;
+  case QUEEN_CASTLE:
+    original_rook_square = (current == WHITE) ? 56 : 0;
+    squares[move.to + 1] = squares[original_rook_square];
+    squares[original_rook_square] = EMPTY;
+
   default:;
   }
   if (piece == W_KING) {
+    castle_rights &= ~WHITE_CASTLE;
     king_sq[0] = move.to;
   } else if (piece == B_KING) {
+    castle_rights &= ~BLACK_CASTLE;
     king_sq[1] = move.to;
   }
   side_to_move = (current == WHITE) ? BLACK : WHITE;
@@ -56,6 +76,7 @@ void Board::unmake_move(Move move) {
   squares[move.to] = EMPTY;
   squares[move.from] = piece;
   const int behind_pawn_dir = (side_to_move == BLACK) ? 1 : -1;
+  int original_rook_square;
 
   switch (move.flag) {
   case NORMAL:
@@ -69,13 +90,24 @@ void Board::unmake_move(Move move) {
     squares[move.from] = (side_to_move == BLACK) ? W_PAWN : B_PAWN;
     squares[move.to] = captured_piece;
     break;
+  case KING_CASTLE:
+    original_rook_square = (side_to_move == BLACK) ? 63 : 7;
+    squares[original_rook_square] = squares[move.to - 1];
+    squares[move.to - 1] = EMPTY;
+  case QUEEN_CASTLE:
+    original_rook_square = (side_to_move == BLACK) ? 56 : 0;
+    squares[original_rook_square] = squares[move.to + 1];
+    squares[move.to + 1] = EMPTY;
+
   default:;
   }
+
   if (piece == W_KING) {
     king_sq[0] = move.from;
   } else if (piece == B_KING) {
     king_sq[1] = move.from;
   }
+
   ply--;
   side_to_move = (side_to_move == WHITE) ? BLACK : WHITE;
   castle_rights = history[ply].castle_rights;
@@ -267,6 +299,66 @@ MoveList Board::generate_moves() {
           continue;
 
         list.add(Move(sq, target_sq, EMPTY, CAPTURE));
+      }
+    }
+    if (piece_type == KING) {
+      if (is_square_attacked(sq, side_to_move))
+        continue;
+      int qc_dir = -1;
+      int kc_dir = 1;
+      Castling castle_masks[2];
+      if (side_to_move == WHITE) {
+        castle_masks[0] = WK_CASTLE;
+        castle_masks[1] = WQ_CASTLE;
+      } else {
+        castle_masks[0] = BK_CASTLE;
+        castle_masks[1] = BQ_CASTLE;
+      }
+      if ((castle_rights & castle_masks[0]) == WK_CASTLE ||
+          (castle_rights & castle_masks[0]) == BK_CASTLE) {
+        int check_file = file;
+        bool valid_castle = true;
+
+        check_file = file + 1 * kc_dir;
+        int check_square = get_index(rank, check_file);
+        if (squares[check_square] != EMPTY ||
+            is_square_attacked(check_square, side_to_move)) {
+          valid_castle = false;
+        }
+        check_file = file + 2 * kc_dir;
+        check_square = get_index(rank, check_file);
+        if (squares[check_square] != EMPTY) {
+          valid_castle = false;
+        }
+        if (valid_castle) {
+          list.add(Move(sq, check_square, EMPTY, KING_CASTLE));
+        }
+      }
+      if ((castle_rights & castle_masks[1]) == WQ_CASTLE ||
+          (castle_rights & castle_masks[1]) == BQ_CASTLE) {
+        int check_file = file;
+        bool valid_castle = true;
+
+        check_file = file + 1 * qc_dir;
+        int check_square = get_index(rank, check_file);
+        if (squares[check_square] != EMPTY ||
+            is_square_attacked(check_square, side_to_move)) {
+          valid_castle = false;
+        }
+        check_file = file + 2 * qc_dir;
+        check_square = get_index(rank, check_file);
+        if (squares[check_square] != EMPTY) {
+          valid_castle = false;
+        }
+        check_file = file + 3 * qc_dir;
+        check_square = get_index(rank, check_file);
+        if (squares[check_square] != EMPTY) {
+          valid_castle = false;
+        }
+
+        if (valid_castle) {
+          list.add(Move(sq, file + 2 * qc_dir, EMPTY, QUEEN_CASTLE));
+        }
       }
     }
   }
