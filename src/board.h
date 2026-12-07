@@ -1,5 +1,6 @@
 #pragma once
 #include "types.h"
+#include <cstdlib>
 #include <string>
 
 struct Move {
@@ -111,27 +112,43 @@ struct Board {
     }
   };
 
-  static int char_to_rank(char c) {
-    switch (c) {
-    case 'a':
-      return 0;
-    case 'b':
-      return 1;
-    case 'c':
-      return 2;
-    case 'd':
-      return 3;
-    case 'e':
-      return 4;
-    case 'f':
-      return 5;
-    case 'g':
-      return 6;
-    case 'h':
-      return 7;
-    default:
-      return -1;
+  static int char_to_file(char c) { return static_cast<int>(c - 'a'); }
+  static int char_to_rank(char c) { return static_cast<int>('8' - c); }
+
+  static std::string sq_to_uci(int sq) {
+    int file = get_file(sq);
+    int rank = get_rank(sq);
+    std::string uci;
+    uci += static_cast<char>('a' + file);
+    uci += static_cast<char>('8' - rank);
+    return uci;
+  }
+  static int uci_to_sq(const std::string &uci) {
+    int file = char_to_file(uci[0]);
+    int rank = char_to_rank(uci[1]);
+    return get_index(rank, file);
+  }
+  static std::string move_to_uci(const Move &m) {
+    std::string uci = sq_to_uci(m.from) + sq_to_uci(m.to);
+    if (m.flag == PROMOTION) {
+      PieceType pt = static_cast<PieceType>(std::abs(m.promotion));
+      switch (pt) {
+      case QUEEN:
+        uci += 'q';
+        break;
+      case BISHOP:
+        uci += 'b';
+        break;
+      case ROOK:
+        uci += 'r';
+        break;
+      case KNIGHT:
+        uci += 'n';
+        break;
+      default:;
+      }
     }
+    return uci;
   }
   bool is_square_attacked(int sq, Color of_color);
   static int get_index(int rank, int file) { return rank * 8 + file; };

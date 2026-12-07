@@ -284,6 +284,8 @@ void Board::load_fen(const std::string &fen) {
   en_passant_square = -1;
   half_move_clock = 0;
   full_move_number = 0;
+  captured_piece = EMPTY;
+  ply = 0;
 
   std::istringstream iss(fen);
   std::string placement, turn, castling, ep;
@@ -311,7 +313,13 @@ void Board::load_fen(const std::string &fen) {
     } else {
       if (file >= 8)
         throw std::invalid_argument("Rank overflow");
-      squares[get_index(rank, file++)] = char_to_piece(c);
+      int sq = get_index(rank, file++);
+      Piece p = char_to_piece(c);
+      squares[sq] = p;
+      if (p == W_KING)
+        king_sq[0] = sq;
+      else if (p == B_KING)
+        king_sq[1] = sq;
     }
   }
   if (rank != 7 || file != 8)
@@ -350,12 +358,10 @@ void Board::load_fen(const std::string &fen) {
   }
 
   if (ep != "-") {
-    en_passant_square = get_index(char_to_rank(ep[0]), (ep[1] - '0') - 1);
+    en_passant_square = get_index(char_to_rank(ep[1]), char_to_file(ep[0]));
   }
   half_move_clock = half_move;
   full_move_number = full_move;
-  king_sq[0] = get_index(7, 4);
-  king_sq[1] = get_index(1, 4);
 }
 void Board::print() const {
   for (int i = 0; i < 8; i++) {
