@@ -1,6 +1,5 @@
 #include "board.h"
 #include "types.h"
-#include <algorithm>
 #include <cctype>
 #include <cstdlib>
 #include <iostream>
@@ -9,7 +8,7 @@
 #include <stdexcept>
 #include <string>
 
-bool Board::make_move(Move move) {
+bool Board::make_move(Move &move) {
   history[ply].castle_rights = castle_rights;
   history[ply].en_passant_square = en_passant_square;
   history[ply].half_move_clock = half_move_clock;
@@ -74,7 +73,7 @@ bool Board::make_move(Move move) {
   return true;
 }
 
-void Board::unmake_move(Move move) {
+void Board::unmake_move(Move &move) {
   Piece piece = squares[move.to];
   squares[move.to] = EMPTY;
   squares[move.from] = piece;

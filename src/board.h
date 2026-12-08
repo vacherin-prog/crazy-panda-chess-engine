@@ -45,8 +45,8 @@ struct Board {
   void print() const;
   void load_fen(const std::string &fen);
   MoveList generate_moves();
-  bool make_move(Move move);
-  void unmake_move(Move move);
+  bool make_move(Move &move);
+  void unmake_move(Move &move);
   static bool is_white_piece(Piece piece) { return piece > 0; }
   static bool is_enemy(Piece piece, Color side) { return piece * side < 0; }
 
