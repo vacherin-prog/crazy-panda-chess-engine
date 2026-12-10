@@ -20,7 +20,7 @@ void parse_position(std::istringstream &iss, Board &board) {
     iss >> token;
   } else if (token == "fen") {
     std::string fen, part;
-    while (iss >> part and part != "moves") {
+    while (iss >> part && part != "moves") {
       if (!fen.empty())
         fen += " ";
       fen += part;
@@ -67,10 +67,18 @@ void connect_uci() {
     } else if (cmd == "position") {
       parse_position(iss, board);
     } else if (cmd == "go") {
-      SearchResult result = get_best_move(board);
+      int depth = 6;
+      std::string token;
+      while (iss >> token) {
+        if (token == "depth") {
+          iss >> depth;
+        }
+      }
+      depth = std::max(1, depth);
+      SearchResult result = get_best_move(board, depth);
       if (result.has_move) {
-        std::cout << "info depth 1" << " score cp " << result.score
-                  << std::endl;
+        std::cout << "info depth " << depth << " score cp " << result.score
+                  << " nodes " << result.nodes << std::endl;
         std::cout << "bestmove " << board.move_to_uci(result.best_move)
                   << std::endl;
       } else {

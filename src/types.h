@@ -121,7 +121,8 @@ constexpr int KINGOFFSETS[8][2] = {{-1, -1}, {0, -1}, {1, -1}, {-1, 0},
 
 constexpr int SLIDING_OFFSETS[8][2] = {{1, 0}, {0, 1},   {-1, 0}, {0, -1},
                                        {1, 1}, {-1, -1}, {1, -1}, {-1, 1}};
-constexpr int INF = 1e9;
+const int INF = 32000;
+const int MATE = 32000;
 enum MoveFlag {
   NORMAL = 0,
   CAPTURE = 1,
