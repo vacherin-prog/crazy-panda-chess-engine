@@ -8,6 +8,8 @@
 #include <stdexcept>
 #include <string>
 
+bool Board::is_repetion() { return false; }
+
 bool Board::make_move(Move &move) {
   history[ply].castle_rights = castle_rights;
   history[ply].en_passant_square = en_passant_square;
@@ -30,6 +32,11 @@ bool Board::make_move(Move &move) {
     castle_rights &= ~WQ_CASTLE;
   if (move.from == 63 || move.to == 63)
     castle_rights &= ~WK_CASTLE;
+  if (piece == B_PAWN || piece == W_PAWN || captured_piece != EMPTY) {
+    half_move_clock = 0;
+  } else {
+    half_move_clock++;
+  }
   const int behind_pawn_dir = (current == WHITE) ? 1 : -1;
   int original_rook_square;
   switch (move.flag) {

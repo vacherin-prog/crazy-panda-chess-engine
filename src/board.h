@@ -42,6 +42,7 @@ struct Board {
   int half_move_clock = 0;
   int full_move_number = 0;
   int ply = 0;
+  bool is_repetion();
   void print() const;
   void load_fen(const std::string &fen);
   MoveList generate_moves();

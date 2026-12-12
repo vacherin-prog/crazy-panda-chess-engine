@@ -109,6 +109,25 @@ SearchResult get_best_move(Board &board, int search_depth) {
 
 int nega_max(int depth, int alpha, int beta, Board &board, uint64_t &nodes) {
 
+  if (board.is_repetion()) {
+    nodes++;
+    return 0;
+  }
+
+  if (board.half_move_clock >= 100) {
+    nodes++;
+    MoveList list = board.generate_moves();
+    for (Move m : list) {
+      if (board.make_move(m)) {
+        board.unmake_move(m);
+        return 0;
+      }
+    }
+    bool in_check = board.is_square_attacked(
+        board.king_sq[(board.side_to_move == WHITE) ? 0 : 1],
+        board.side_to_move);
+    return in_check ? -MATE + board.ply : 0;
+  }
   if (depth <= 0) {
     bool in_check = board.is_square_attacked(
         board.king_sq[(board.side_to_move == WHITE) ? 0 : 1],
@@ -119,6 +138,7 @@ int nega_max(int depth, int alpha, int beta, Board &board, uint64_t &nodes) {
     depth = 1;
   }
   nodes++;
+
   int best_score = -INF;
   bool has_move = false;
   MoveList list = board.generate_moves();
