@@ -27,7 +27,6 @@ void parse_position(std::istringstream &iss, Board &board) {
     }
     board.load_fen(fen);
     token = part;
-    board.ply = 0;
   }
   if (token == "moves") {
     std::string move_str;
@@ -43,7 +42,6 @@ void parse_position(std::istringstream &iss, Board &board) {
         }
       }
     }
-    board.ply = 0;
   }
 }
 

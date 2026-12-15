@@ -1,8 +1,8 @@
 #pragma once
 #include "types.h"
+#include <cstdint>
 #include <cstdlib>
 #include <string>
-
 struct Move {
   Move() = default;
   Move(int _from, int _to, Piece _promotion, MoveFlag _flag)
@@ -29,6 +29,7 @@ struct StateInfo {
   int en_passant_square = -1;
   int half_move_clock = 0;
   Piece captured_piece = EMPTY;
+  uint64_t hash;
 };
 
 struct Board {
@@ -42,12 +43,16 @@ struct Board {
   int half_move_clock = 0;
   int full_move_number = 0;
   int ply = 0;
+  uint64_t hash;
+
   bool is_repetion();
   void print() const;
   void load_fen(const std::string &fen);
   MoveList generate_moves();
   bool make_move(Move &move);
   void unmake_move(Move &move);
+  uint64_t compute_hash();
+
   static bool is_white_piece(Piece piece) { return piece > 0; }
   static bool is_enemy(Piece piece, Color side) { return piece * side < 0; }
 

@@ -3,6 +3,7 @@
 #include "eval.h"
 #include "types.h"
 
+#include <cassert>
 #include <cstdint>
 #include <cstdlib>
 #include <utility>
@@ -25,7 +26,6 @@ uint64_t Perft(int depth /* assuming >= 1 */, Board &board) {
 
   for (Move move : list) {
     if (board.make_move(move)) {
-
       nodes += Perft(depth - 1, board);
       board.unmake_move(move);
     }

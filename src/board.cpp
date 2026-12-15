@@ -1,31 +1,48 @@
 #include "board.h"
 #include "types.h"
+#include "zobrist.h"
+#include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include <cstdlib>
 #include <iostream>
 #include <iterator>
 #include <sstream>
 #include <stdexcept>
 #include <string>
-
-bool Board::is_repetion() { return false; }
+bool Board::is_repetion() {
+  int limit = std::max(0, ply - half_move_clock);
+  for (int i = ply - 2; i >= limit; i -= 2) {
+    if (hash == history[i].hash)
+      return true;
+  }
+  return false;
+}
 
 bool Board::make_move(Move &move) {
   history[ply].castle_rights = castle_rights;
   history[ply].en_passant_square = en_passant_square;
   history[ply].half_move_clock = half_move_clock;
   history[ply].captured_piece = captured_piece;
+  history[ply].hash = hash;
   ply++;
+  hash ^= castle_tables[castle_rights];
+  hash ^= ep_table[en_passant_square + 1];
+  hash ^= side_zobrist[(side_to_move == WHITE) ? 0 : 1];
 
   en_passant_square = -1;
   Color current = side_to_move;
   Piece piece = squares[move.from];
 
   captured_piece = squares[move.to];
+  hash ^= zobrist_piece_table[captured_piece + 6][move.to];
+  hash ^= zobrist_piece_table[piece + 6][move.from];
+  hash ^= zobrist_piece_table[piece + 6][move.to];
   squares[move.to] = piece;
   squares[move.from] = EMPTY;
-  if (move.from == 0 || move.to == 0)
+  if (move.from == 0 || move.to == 0) {
     castle_rights &= ~BQ_CASTLE;
+  }
   if (move.from == 7 || move.to == 7)
     castle_rights &= ~BK_CASTLE;
   if (move.from == 56 || move.to == 56)
@@ -42,22 +59,34 @@ bool Board::make_move(Move &move) {
   switch (move.flag) {
   case PROMOTION:
     squares[move.to] = move.promotion;
+    hash ^= zobrist_piece_table[piece + 6][move.to];
+
+    hash ^= zobrist_piece_table[move.promotion + 6][move.to];
     break;
   case EN_PASSANT:
     captured_piece = squares[move.to + behind_pawn_dir * 8];
     squares[move.to + behind_pawn_dir * 8] = EMPTY;
+    hash ^=
+        zobrist_piece_table[captured_piece + 6][move.to + behind_pawn_dir * 8];
     break;
   case DOUBLE_PUSH:
     en_passant_square = move.to + behind_pawn_dir * 8;
+    hash ^= ep_table[en_passant_square + 1];
     break;
   case KING_CASTLE:
     original_rook_square = (current == WHITE) ? 63 : 7;
+    hash ^= zobrist_piece_table[squares[original_rook_square] + 6]
+                               [original_rook_square];
     squares[move.to - 1] = squares[original_rook_square];
+    hash ^= zobrist_piece_table[squares[move.to - 1] + 6][move.to - 1];
     squares[original_rook_square] = EMPTY;
     break;
   case QUEEN_CASTLE:
     original_rook_square = (current == WHITE) ? 56 : 0;
+    hash ^= zobrist_piece_table[squares[original_rook_square] + 6]
+                               [original_rook_square];
     squares[move.to + 1] = squares[original_rook_square];
+    hash ^= zobrist_piece_table[squares[move.to + 1] + 6][move.to + 1];
     squares[original_rook_square] = EMPTY;
     break;
 
@@ -71,7 +100,8 @@ bool Board::make_move(Move &move) {
     king_sq[1] = move.to;
   }
   side_to_move = (current == WHITE) ? BLACK : WHITE;
-
+  hash ^= side_zobrist[(side_to_move == WHITE) ? 0 : 1];
+  hash ^= castle_tables[castle_rights];
   int king_index = (current == WHITE) ? 0 : 1;
   if (is_square_attacked(king_sq[king_index], current)) {
     unmake_move(move);
@@ -120,6 +150,7 @@ void Board::unmake_move(Move &move) {
   }
 
   ply--;
+  hash = history[ply].hash;
   side_to_move = (side_to_move == WHITE) ? BLACK : WHITE;
   castle_rights = history[ply].castle_rights;
   en_passant_square = history[ply].en_passant_square;
@@ -470,6 +501,7 @@ void Board::load_fen(const std::string &fen) {
   }
   half_move_clock = half_move;
   full_move_number = full_move;
+  hash = compute_hash();
 }
 void Board::print() const {
   for (int i = 0; i < 8; i++) {
@@ -481,4 +513,15 @@ void Board::print() const {
     }
     std::cout << "\n";
   }
+}
+
+uint64_t Board::compute_hash() {
+  uint64_t hash = 0ULL;
+  hash ^= ep_table[en_passant_square + 1];
+  hash ^= castle_tables[castle_rights];
+  hash ^= side_zobrist[(side_to_move == WHITE) ? 0 : 1];
+  for (int sq = 0; sq < 64; sq++) {
+    hash ^= zobrist_piece_table[squares[sq] + 6][sq];
+  }
+  return hash;
 }
